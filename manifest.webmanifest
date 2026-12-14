@@ -1,0 +1,15 @@
+{
+  "name": "Roteiro Dinamarca e Faroé 2027",
+  "short_name": "Faroé 2027",
+  "description": "Roteiro de 12 dias pela Dinamarca e pelas Ilhas Faroé, com mapa de cada dia e lista de reservas.",
+  "lang": "pt",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d22630",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
