@@ -453,7 +453,7 @@ const LEGN = {car:"De carro", walk:"A pé", bus:"Autocarro/metro", boat:"Barco",
 const LEGS = {car:"border-color:var(--red)", walk:"border-color:var(--red);border-top-style:dotted", bus:"border-color:var(--mute)", boat:"border-color:var(--blue);border-top-style:dashed", fly:"border-color:var(--mute);border-top-style:dashed"};
 
 function renderDays(){
-  $("#days").innerHTML = DAYS.map((x, i) => '<button type="button" id="d' + i + '" aria-pressed="' + (i === cur) + '"><b>Dia ' + (i+1) + '</b><span>' + esc(x.d) + '</span></button>').join("");
+  $("#days").innerHTML = DAYS.map((x, i) => '<button type="button" id="d' + i + '" aria-pressed="' + (i === cur) + '"><b>' + esc(x.d.split(" ").slice(1).join(" ")) + '</b><span>' + esc(x.d.split(" ")[0]) + ' · Dia ' + (i+1) + '</span></button>').join("");
   DAYS.forEach((x, i) => $("#d" + i).addEventListener("click", () => { cur = i; ls.set(LS + ".dia", i); show(); }));
 }
 function show(){
