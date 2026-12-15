@@ -1,6 +1,6 @@
 // Guarda a app no telemóvel para funcionar sem rede nas Faroé.
 // Ao mudar index.html, subir a versão para os telemóveis receberem a nova.
-const CACHE = "faroe-2027-v5";
+const CACHE = "faroe-2027-v6";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "lib/supabase.js", "data/geo.json", "data/graph.json", "data/seed.json"];
 
 self.addEventListener("install", e => {
