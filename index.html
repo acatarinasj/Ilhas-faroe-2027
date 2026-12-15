@@ -56,6 +56,7 @@ nav.tabs a[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
   <nav class="tabs" role="tablist" id="tabs" hidden>
     <a href="#roteiro" id="tab-roteiro" role="tab" aria-selected="true">Roteiro</a>
     <a href="#reservas" id="tab-reservas" role="tab" aria-selected="false">Reservas</a>
+    <a href="#despesas" id="tab-despesas" role="tab" aria-selected="false">Despesas</a>
   </nav>
 </header>
 <div id="menu" hidden>
@@ -199,6 +200,56 @@ ol.tl li.leg i{display:inline-block;width:18px;height:0;border-top:3px solid;ver
       </tbody>
     </table></div>
   </section>
+</main>
+
+<style>
+.xtop{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;margin:20px 0 6px}
+.xtop b{font-family:"Barlow Semi Condensed",sans-serif;font-size:clamp(40px,9vw,56px);line-height:1}
+.xtop span{color:var(--mute)}
+.cats{margin:14px 0 4px}
+.cat{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;font-size:15px}
+.cat .bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.cat .bar div{height:100%;background:var(--red)}
+.cat b{font-weight:600;font-variant-numeric:tabular-nums}
+#xform{margin-top:22px;padding:14px;border-radius:14px;background:var(--soft);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px}
+#xform h2{grid-column:1/-1;font-size:24px}
+#xform label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+#xform .wide{grid-column:1/-1}
+#xform input,#xform select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;width:100%}
+.cur{display:flex;gap:6px}
+.cur button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;cursor:pointer;font-weight:600}
+.cur button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.xact{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.xact button{min-height:48px;border-radius:10px;padding:0 18px;cursor:pointer;font-weight:600;border:1px solid var(--line);background:var(--bg)}
+.xact .pri{background:var(--red);border-color:var(--red);color:#fff;flex:1}
+#xmsg{grid-column:1/-1;color:var(--red);min-height:1.2em;font-size:14px}
+.xd{margin-top:22px}
+.xd h3{font-size:20px;display:flex;justify-content:space-between;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.xi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.xi .d{font-weight:600}
+.xi .m{font-size:14px;color:var(--mute)}
+.xi .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.xi .v small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.xi .b{grid-column:1/-1;display:flex;gap:6px}
+.xi .b button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:36px;padding:2px 12px;cursor:pointer;font-size:14px}
+.xi .b .del{color:var(--red)}
+.empty{color:var(--mute);margin-top:18px}
+</style>
+<main id="despesas" hidden>
+  <div class="xtop"><div><span>Total gasto</span><br><b id="xtot">0 €</b></div><span id="xtot2"></span></div>
+  <div class="cats" id="xcats"></div>
+  <form id="xform" autocomplete="off">
+    <h2 id="xftitle">Nova despesa</h2>
+    <label class="wide" for="xdesc">Descrição<input id="xdesc" required maxlength="120" placeholder="Ex.: jantar em Tórshavn"></label>
+    <label for="xval">Valor<input id="xval" type="text" inputmode="decimal" placeholder="0,00" required></label>
+    <label>Moeda<span class="cur"><button type="button" data-cur="EUR" aria-pressed="true">EUR</button><button type="button" data-cur="DKK" aria-pressed="false">DKK</button></span></label>
+    <label for="xcat">Categoria<select id="xcat"></select></label>
+    <label for="xday">Quando<select id="xday"></select></label>
+    <div class="xact"><button type="submit" class="pri" id="xsave">Adicionar</button><button type="button" id="xcancel" hidden>Cancelar</button></div>
+    <div id="xmsg" role="alert"></div>
+  </form>
+  <div id="xlist"></div>
+  <p class="small">Valores em coroas convertidos a 1 € = 7,46 DKK (a coroa dinamarquesa está indexada ao euro; nas Faroé usa-se a mesma moeda).</p>
 </main>
 
 <script src="lib/supabase.js"></script>
@@ -538,11 +589,11 @@ function swap(a, d){
 function markA(a){ a.updated_at = new Date().toISOString(); S.dirty.a[a.id] = 1; }
 function patch(a, ch){ Object.assign(a, ch); markA(a); commit(); }
 function setDay(id, ch){ S.days[id] = Object.assign({}, S.days[id] || {}, ch); S.dirty.d[id] = 1; commit(); }
-function commit(){ ls.set(LS, S); show(); renderR(); queuePush(); }
+function commit(){ ls.set(LS, S); show(); renderR(); renderX(); queuePush(); }
 let pushT = null;
 function queuePush(){ clearTimeout(pushT); pushT = setTimeout(push, 600); setSync(); }
 function setSync(msg){
-  const n = Object.keys(S.dirty.a).length + Object.keys(S.dirty.d).length + Object.keys(S.dirty.b).length;
+  const n = Object.keys(S.dirty.a).length + Object.keys(S.dirty.d).length + Object.keys(S.dirty.b).length + Object.keys(S.dirty.e || {}).length;
   $("#sync").textContent = msg || (n ? n + " alterações por guardar no Supabase" + (navigator.onLine ? "" : " (sem rede)") : "Tudo guardado no Supabase");
 }
 const COLS = ["id","day","pos","variant","name","k","lat","lon","via","travel","fix","dur","foot","note","info","path","removed"];
@@ -565,17 +616,23 @@ async function push(){
       const {error} = await sb.from("faroe_bookings").upsert(rows, {onConflict:"owner,id"}); if (error) throw error;
       bIds.forEach(id => delete S.dirty.b[id]);
     }
+    const eIds = Object.keys(S.dirty.e || {});
+    if (eIds.length){
+      const rows = S.exp.filter(x => eIds.includes(x.id)).map(x => ({owner:user.id, id:x.id, spent_on:x.spent_on || null, day:x.day ?? null, descr:x.descr, cat:x.cat, amount:x.amount, cur:x.cur, deleted:!!x.deleted, updated_at:new Date().toISOString()}));
+      const {error} = await sb.from("faroe_expenses").upsert(rows, {onConflict:"owner,id"}); if (error) throw error;
+      eIds.forEach(id => delete S.dirty.e[id]);
+    }
     ls.set(LS, S); setSync();
   } catch(e){ setSync("Erro ao guardar: " + (e.message || e)); }
 }
 function fresh(){
-  return {uid: user ? user.id : null, acts: SEED.map(a => Object.assign({}, a)), days:{}, done:{}, dirty:{a:{}, d:{}, b:{}}};
+  return {uid: user ? user.id : null, acts: SEED.map(a => Object.assign({}, a)), days:{}, done:{}, exp:[], dirty:{a:{}, d:{}, b:{}, e:{}}};
 }
 async function pull(){
   if (!sb || !user || !navigator.onLine) return;
   setSync("A sincronizar…");
   await push();
-  const [a, d, b] = await Promise.all([sb.from("faroe_activities").select("*"), sb.from("faroe_days").select("*"), sb.from("faroe_bookings").select("*")]);
+  const [a, d, b, x] = await Promise.all([sb.from("faroe_activities").select("*"), sb.from("faroe_days").select("*"), sb.from("faroe_bookings").select("*"), sb.from("faroe_expenses").select("*")]);
   if (a.error){ setSync("Erro ao ler: " + a.error.message); return; }
   if (!a.data.length){
     // first use: upload the plan
@@ -588,7 +645,8 @@ async function pull(){
     S.days = {}; (d.data || []).forEach(r => S.days[r.id] = {start:r.start_time, variant:r.variant});
     S.done = {}; (b.data || []).forEach(r => S.done[r.id] = r.done);
   }
-  S.uid = user.id; ls.set(LS, S); setSync(); show(); renderR();
+  if (!x.error) S.exp = x.data.map(r => ({id:r.id, spent_on:r.spent_on, day:r.day, descr:r.descr, cat:r.cat, amount:+r.amount, cur:r.cur, deleted:r.deleted, updated_at:r.updated_at}));
+  S.uid = user.id; ls.set(LS, S); setSync(); show(); renderR(); renderX();
 }
 
 /* ---------- bookings ---------- */
@@ -606,13 +664,69 @@ function renderR(){
   R.forEach(g => g.items.forEach(it => $("#r-" + it.id).addEventListener("change", e => { S.done[it.id] = e.target.checked; S.dirty.b[it.id] = 1; commit(); })));
 }
 
+/* ---------- expenses ---------- */
+const RATE = 7.46;
+const CATS = [["alojamento","Alojamento"],["transporte","Voos e transporte"],["carro","Carro, combustível e portagens"],["comida","Comida"],["atividades","Atividades e bilhetes"],["compras","Compras"],["outros","Outros"]];
+const catName = k => (CATS.find(c => c[0] === k) || CATS[CATS.length-1])[1];
+const eur = x => x.cur === "DKK" ? x.amount / RATE : x.amount;
+const money = (v, c) => new Intl.NumberFormat("pt-PT", {style:"currency", currency:c || "EUR", maximumFractionDigits: v >= 1000 ? 0 : 2}).format(v);
+let xcur = "EUR", xedit = null;
+$("#xcat").innerHTML = CATS.map(c => '<option value="' + c[0] + '">' + esc(c[1]) + '</option>').join("");
+$("#xday").innerHTML = '<option value="0">Antes da viagem</option>' + DAYS.map((d, j) => '<option value="' + (j+1) + '">Dia ' + (j+1) + ' · ' + esc(d.d) + '</option>').join("");
+document.querySelectorAll(".cur button").forEach(b => b.addEventListener("click", () => setCur(b.dataset.cur)));
+function setCur(c){ xcur = c; document.querySelectorAll(".cur button").forEach(b => b.setAttribute("aria-pressed", b.dataset.cur === c)); }
+function xreset(){
+  xedit = null; $("#xform").reset(); setCur("EUR");
+  $("#xftitle").textContent = "Nova despesa"; $("#xsave").textContent = "Adicionar"; $("#xcancel").hidden = true; $("#xmsg").textContent = "";
+  const t = today(), start = ymd("2027-06-05"), k = Math.round((t - start) / 864e5) + 1;
+  $("#xday").value = k >= 1 && k <= DAYS.length ? String(k) : "0";
+}
+$("#xcancel").addEventListener("click", xreset);
+$("#xform").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = parseFloat(String($("#xval").value).replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
+  if (!$("#xdesc").value.trim() || !(v >= 0)){ $("#xmsg").textContent = "Falta a descrição ou o valor."; return; }
+  const day = parseInt($("#xday").value, 10);
+  const rec = {descr: $("#xdesc").value.trim(), amount: Math.round(v * 100) / 100, cur: xcur, cat: $("#xcat").value, day: day || null, deleted:false,
+    spent_on: day ? "2027-06-" + String(4 + day).padStart(2, "0") : null};
+  if (xedit){ Object.assign(S.exp.find(x => x.id === xedit), rec); S.dirty.e[xedit] = 1; }
+  else { const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)); S.exp.push(Object.assign({id}, rec)); S.dirty.e[id] = 1; }
+  xreset(); commit();
+});
+function renderX(){
+  if (!S) return;
+  const list = (S.exp || []).filter(x => !x.deleted);
+  const total = list.reduce((s, x) => s + eur(x), 0);
+  $("#xtot").textContent = money(total);
+  $("#xtot2").textContent = list.length ? "≈ " + money(total * RATE, "DKK") + " · " + list.length + (list.length === 1 ? " despesa" : " despesas") : "";
+  const byCat = CATS.map(c => [c, list.filter(x => x.cat === c[0]).reduce((s, x) => s + eur(x), 0)]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+  const mx = byCat.length ? byCat[0][1] : 1;
+  $("#xcats").innerHTML = byCat.map(([c, v]) => '<div class="cat"><span>' + esc(c[1]) + '</span><div class="bar"><div style="width:' + (v / mx * 100).toFixed(1) + '%"></div></div><b>' + money(v) + '</b></div>').join("");
+  const groups = [0, ...DAYS.map((d, j) => j + 1)].map(k => [k, list.filter(x => (x.day || 0) === k)]).filter(g => g[1].length);
+  $("#xlist").innerHTML = groups.length ? groups.map(([k, xs]) => {
+    const sub = xs.reduce((s, x) => s + eur(x), 0);
+    return '<section class="xd"><h3><span>' + (k ? "Dia " + k + " · " + esc(DAYS[k-1].d) : "Antes da viagem") + '</span><span>' + money(sub) + '</span></h3>' + xs.map(x =>
+      '<div class="xi"><div><div class="d">' + esc(x.descr) + '</div><div class="m">' + esc(catName(x.cat)) + '</div></div><div class="v">' + money(x.amount, x.cur) + (x.cur === "DKK" ? '<small>≈ ' + money(eur(x)) + '</small>' : '') + '</div>' +
+      '<div class="b"><button type="button" data-xe="' + esc(x.id) + '">Editar</button><button type="button" class="del" data-xd="' + esc(x.id) + '">Apagar</button></div></div>').join("") + '</section>';
+  }).join("") : '<p class="empty">Ainda não há despesas. Usa o formulário acima para juntar a primeira.</p>';
+  document.querySelectorAll("[data-xe]").forEach(b => b.addEventListener("click", () => {
+    const x = S.exp.find(y => y.id === b.dataset.xe); xedit = x.id;
+    $("#xdesc").value = x.descr; $("#xval").value = String(x.amount).replace(".", ","); setCur(x.cur); $("#xcat").value = x.cat; $("#xday").value = String(x.day || 0);
+    $("#xftitle").textContent = "Editar despesa"; $("#xsave").textContent = "Guardar"; $("#xcancel").hidden = false;
+    $("#xform").scrollIntoView({block:"start"});
+  }));
+  document.querySelectorAll("[data-xd]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.sure !== "1"){ b.dataset.sure = "1"; b.textContent = "Confirmar"; return; }
+    const x = S.exp.find(y => y.id === b.dataset.xd); x.deleted = true; S.dirty.e[x.id] = 1; if (xedit === x.id) xreset(); commit();
+  }));
+}
+xreset();
+
 /* ---------- routing between tabs ---------- */
 function route(){
-  const r = location.hash === "#reservas";
-  $("#roteiro").hidden = r; $("#reservas").hidden = !r;
-  $("#tab-roteiro").setAttribute("aria-selected", !r);
-  $("#tab-reservas").setAttribute("aria-selected", r);
-  if (!r) draw();
+  const h = location.hash === "#reservas" ? "reservas" : location.hash === "#despesas" ? "despesas" : "roteiro";
+  ["roteiro", "reservas", "despesas"].forEach(k => { $("#" + k).hidden = k !== h; $("#tab-" + k).setAttribute("aria-selected", k === h); });
+  if (h === "roteiro") draw();
 }
 
 /* ---------- start ---------- */
@@ -620,12 +734,12 @@ function showApp(){
   $("#loading").hidden = true; $("#login").hidden = true;
   $("#tabs").hidden = false; $("#menuBtn").hidden = false;
   cur = Math.min(Math.max(ls.get(LS + ".dia", 0), 0), DAYS.length - 1);
-  renderDays(); show(); renderR(); route(); setSync();
+  renderDays(); show(); renderR(); renderX(); route(); setSync();
 }
 function showLogin(msg){
   $("#loading").hidden = true; $("#login").hidden = false;
   $("#tabs").hidden = true; $("#menuBtn").hidden = true; $("#menu").hidden = true;
-  $("#roteiro").hidden = true; $("#reservas").hidden = true;
+  $("#roteiro").hidden = true; $("#reservas").hidden = true; $("#despesas").hidden = true;
   $("#loginMsg").textContent = msg || "";
 }
 $("#prev").addEventListener("click", () => { cur = Math.max(0, cur - 1); ls.set(LS + ".dia", cur); show(); });
@@ -639,8 +753,8 @@ mapRO.observe(svg);
 $("#resetBtn").addEventListener("click", async () => {
   if ($("#resetBtn").dataset.sure !== "1"){ $("#resetBtn").dataset.sure = "1"; $("#resetBtn").textContent = "Confirmar: apagar alterações?"; return; }
   $("#resetBtn").dataset.sure = ""; $("#resetBtn").textContent = "Repor plano original";
-  const done = S.done;
-  S = fresh(); S.done = done;
+  const done = S.done, exp = S.exp, de = S.dirty.e;
+  S = fresh(); S.done = done; S.exp = exp; S.dirty.e = de;
   if (sb && user && navigator.onLine){
     await sb.from("faroe_activities").delete().eq("owner", user.id);
     await sb.from("faroe_days").delete().eq("owner", user.id);
@@ -671,6 +785,8 @@ $("#login").addEventListener("submit", async e => {
     GEO = g; GRAPH = gr; SEED = sd; buildGraph();
   } catch(e){ $("#loading").textContent = "Não foi possível carregar os dados da app."; return; }
   if (S && !S.dirty) S.dirty = {a:{}, d:{}, b:{}};
+  if (S && !S.exp) S.exp = [];
+  if (S && !S.dirty.e) S.dirty.e = {};
   try { sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true}}); } catch(e){ sb = null; }
   let session = null;
   if (sb){ try { session = (await sb.auth.getSession()).data.session; } catch(e){} }

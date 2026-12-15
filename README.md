@@ -5,8 +5,9 @@ App do roteiro de 12 dias (5 a 16 de junho de 2027): Copenhaga, Billund (LEGOLAN
 - **Roteiro:** um mapa por dia com as paragens numeradas, tempo de carro e a pé, e o horário hora a hora.
 - **Editar:** em cada dia, o botão "Editar" permite mudar durações e horas marcadas, reordenar, mover atividades para outro dia ou retirá-las. As horas, os tempos de carro e a pé e os mapas são recalculados automaticamente.
 - **Reservas:** o que marcar e com que antecedência, com caixas para ir marcando.
+- **Despesas:** registar gastos em EUR ou DKK, por dia e categoria, com total em euros (1 € = 7,46 DKK).
 
-Os dados ficam no Supabase (projeto "buy-now-cry-later", tabelas `faroe_activities`, `faroe_days` e `faroe_bookings`), protegidos por login e por regras que só deixam cada conta ver as suas linhas. No primeiro login a app carrega o plano de `data/seed.json`; "Opções → Repor plano original" volta a ele.
+Os dados ficam no Supabase (projeto "buy-now-cry-later", tabelas `faroe_activities`, `faroe_days`, `faroe_bookings` e `faroe_expenses`), protegidos por login e por regras que só deixam cada conta ver as suas linhas. No primeiro login a app carrega o plano de `data/seed.json`; "Opções → Repor plano original" volta a ele.
 
 ## Instalar no telemóvel
 
